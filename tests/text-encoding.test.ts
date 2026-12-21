@@ -33,4 +33,11 @@ describe('passthrough 转换器的文本编码', () => {
     for (const bytes of [truncated, damaged])
       expect((await textPassthrough.convert({ filePath: '/x.txt', bytes }, {})).content).toBe(bytes.toString('utf8'));
   });
+
+  it('keeps a UTF-8 BOM file on lenient UTF-8 even when damaged bytes would make it valid GB18030', async () => {
+    // BOM + "a" + 0xC4 0xE3 ("你" in GBK): mostly replacement characters as UTF-8, strictly valid GB18030.
+    const bytes = Buffer.from([0xef, 0xbb, 0xbf, 0x61, 0xc4, 0xe3]);
+    for (const converter of [textPassthrough, markdownPassthrough])
+      expect((await converter.convert({ filePath: '/x.txt', bytes }, {})).content).toBe(bytes.toString('utf8'));
+  });
 });
